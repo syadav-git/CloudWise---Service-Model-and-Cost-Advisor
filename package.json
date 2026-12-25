@@ -1,0 +1,4 @@
+{"name":"cloudwise","private":true,"type":"module",
+"scripts":{"dev":"next dev","build":"next build","start":"next start"},
+"dependencies":{"next":"^15.5.9","react":"^19.2.3","react-dom":"^19.2.3","recharts":"^2.15.0","@neondatabase/serverless":"^1.0.0"},
+"devDependencies":{"tailwindcss":"^4.1.0","@tailwindcss/postcss":"^4.1.0"}}
