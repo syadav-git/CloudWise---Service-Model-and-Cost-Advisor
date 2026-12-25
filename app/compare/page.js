@@ -1,3 +1,5 @@
+import Chart from "../../components/Charts.js";
+import { Head, Card, Stat, Table } from "../../components/ui.js";
 import { list, load } from "../../lib/db.js";
 import { inr, recommendedCost } from "../../lib/format.js";
 export const dynamic = "force-dynamic";
@@ -20,22 +22,27 @@ export default async function Compare({ searchParams }) {
   const picked = a && b ? await Promise.all([load(a), load(b)]) : null;
   return (
     <>
-      <h1 className="text-2xl font-bold">Compare scenarios</h1>
+      <Head title="Compare scenarios" text="Rows highlighted in blue are different." />
       {rows.length < 2 ? <p>Save at least two scenarios to compare them.</p> :
-        <form className="flex flex-wrap items-end gap-3">
+        <form className="card flex flex-wrap items-end gap-3">
           {[["a", "First", a], ["b", "Second", b]].map(([k, l, v]) => <label key={k}>{l}
             <select name={k} defaultValue={v} required>
               <option value="">Choose a scenario</option>
               {rows.map(r => <option key={r.id} value={r.id}>{r.name} ({new Date(r.created_at).toLocaleDateString("en-IN")})</option>)}
             </select></label>)}
-          <button className="rounded bg-teal-700 px-4 py-2 text-white">Compare</button>
+          <button className="btn">Compare</button>
         </form>}
-      {picked && (picked.every(Boolean) ?
-        <div className="overflow-x-auto"><table className="w-full text-left">
-          <thead><tr><th></th>{picked.map((p, i) => <th key={i}>{p.name}</th>)}</tr></thead>
-          <tbody>{FIELDS.map(([label, get]) => <tr key={label} className="border-t border-slate-300">
-            <th className="py-2 font-normal">{label}</th>{picked.map((p, i) => <td key={i}>{get(p)}</td>)}</tr>)}</tbody>
-        </table></div> : <p>One of those scenarios was not found.</p>)}
+      {picked && (picked.every(Boolean) ? <>
+        <div className="grid gap-4 sm:grid-cols-2">{picked.map((p, i) => <Stat key={i} label={p.name} value={`${inr(recommendedCost(p))} a month`} />)}</div>
+        <Card title="Cost by option"><Chart x="name" series={[["a", "First", "#3B82F6"], ["b", "Second", "#8B5CF6"]]}
+          data={picked[0].costs.map(c => ({ name: c.name, a: c.total, b: picked[1].costs.find(d => d.name === c.name).total }))} /></Card>
+        <Card title="Traffic comparison (requests/s)"><Chart line x="hour" series={[["a", "First", "#38BDF8"], ["b", "Second", "#8B5CF6"]]}
+          data={picked[0].input.curve.map((a, hour) => ({ hour, a, b: picked[1].input.curve[hour] }))} /></Card>
+        <Card><Table>
+          <thead><tr><th>Measure</th>{picked.map((p, i) => <th key={i}>{p.name}</th>)}</tr></thead>
+          <tbody>{FIELDS.map(([label, get]) => <tr key={label} className={get(picked[0]) !== get(picked[1]) ? "bg-blue-500/10" : ""}>
+            <th>{label}</th>{picked.map((p, i) => <td key={i}>{get(p)}</td>)}</tr>)}</tbody>
+        </Table></Card></> : <p className="card">One of those scenarios was not found.</p>)}
     </>
   );
 }
